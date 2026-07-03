@@ -2,7 +2,7 @@
   "name": "英语听说训练",
   "short_name": "英语训练",
   "description": "英语听力口语训练工具 - 听、说、读、词汇复习",
-  "start_url": "/index.html",
+  "start_url": ".",
   "display": "standalone",
   "background_color": "#1a1a2e",
   "theme_color": "#1a1a2e",
