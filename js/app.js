@@ -8,7 +8,7 @@ const App = {
   async init() {
     console.log('🎧 英语听说训练 v1.0 启动');
 
-    // 注册 Service Worker
+    // 注册 Service Worker（自动适配子路径）
     this._registerSW();
 
     // 初始化各模块
@@ -21,17 +21,10 @@ const App = {
     // 页面路由
     this._setupRouting();
 
-    // 加载文章列表
-    await this._loadHomePage();
-
-    // 填充各 Tab 的文章选择器
-    await this._populateSelectors();
-
-    // 自动打卡
-    await Reminder.checkIn();
-
-    // 启动词汇复习
-    await Vocab.startReview();
+    // 全流程初始化
+    await this._loadHomePage();     // 获取文章 → 渲染列表 → 填充选择器
+    await Reminder.checkIn();       // 自动打卡
+    await Vocab.startReview();      // 启动词汇复习
 
     // 键盘支持
     document.addEventListener('keydown', e => {
@@ -41,14 +34,21 @@ const App = {
     console.log('✅ 启动完成');
   },
 
-  /** 注册 Service Worker */
+  /** 注册 Service Worker（自动适配 GitHub Pages 子路径部署） */
   _registerSW() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(e => {
-        console.warn('SW registration failed:', e);
+      // 根据当前页面路径自动推断 sw.js 位置
+      const basePath = document.querySelector('base')?.getAttribute('href')
+        || (self.location.pathname.replace(/\/+$/, '') + '/').replace(/\/[^/]+\/$/, '/');
+      const swUrl = `${window.location.origin}${basePath}sw.js`.replace(/([^:]\/)\/+/g, '$1');
+      navigator.serviceWorker.register(swUrl).catch(e => {
+        console.warn('SW registration failed:', e.message);
       });
     }
   },
+
+  /** 暂存首页文章列表（跨页面共享） */
+  _articlesCache: [],
 
   /** 设置路由 */
   _setupRouting() {
@@ -89,27 +89,31 @@ const App = {
     this.currentPage = page;
   },
 
-  /** 加载首页 */
+  /** 加载首页 + 填充选择器 */
   async _loadHomePage() {
     const list = document.getElementById('article-list');
     list.innerHTML = '<div class="loading">正在获取今日文章</div>';
 
-    const articles = await Fetcher.getArticles(true); // 首次加载强制拉取
+    const articles = await Fetcher.getArticles(true);
+    this._articlesCache = articles;
 
     if (articles.length) {
       this._renderArticleList(articles);
-      await this._populateSelectors();
     } else {
       list.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:20px;">暂无文章，刷新重试或检查网络</p>';
     }
+
+    // 填充各 Tab 的文章选择器（使用缓存数据）
+    await this._populateSelectors(articles);
 
     // 刷新按钮
     document.getElementById('btn-refresh').addEventListener('click', async () => {
       list.innerHTML = '<div class="loading">刷新中</div>';
       const fresh = await Fetcher.getArticles(true);
+      this._articlesCache = fresh;
       if (fresh.length) {
         this._renderArticleList(fresh);
-        await this._populateSelectors();
+        await this._populateSelectors(fresh);
       } else {
         list.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:20px;">刷新失败，请检查网络</p>';
       }
@@ -130,24 +134,33 @@ const App = {
       </div>
     `).join('');
 
-    // 点击跳转到听模式
+    // 点击 → 直接加载该文章到听模式并跳转
     list.querySelectorAll('.article-item').forEach(el => {
       el.addEventListener('click', () => {
         const id = el.dataset.id;
-        // 先加载到各 Tab
-        const listenSel = document.getElementById('listen-article-select');
-        listenSel.value = id;
-        Listen.loadArticle(id);
-        this.navigate('listen');
+        // 从缓存中找到完整文章对象
+        const article = this._articlesCache.find(a => a.id === id);
+        if (article) {
+          Listen.loadArticle(article);
+          Speak.loadArticle(id);
+          Reader.loadArticle(id);
+          this.navigate('listen');
+        }
       });
     });
   },
 
   /** 填充所有文章选择器 */
-  async _populateSelectors() {
-    await Listen.populateArticles();
-    await Speak.populateArticles();
-    await Reader.populateArticles();
+  async _populateSelectors(articles) {
+    const list = articles || await Fetcher.getArticles();
+    const selListen = document.getElementById('listen-article-select');
+    const selSpeak = document.getElementById('speak-article-select');
+    const selRead = document.getElementById('read-article-select');
+
+    const opts = list.map(a => `<option value="${a.id}">${a.title}</option>`).join('');
+    if (selListen) selListen.innerHTML = opts;
+    if (selSpeak) selSpeak.innerHTML = opts;
+    if (selRead) selRead.innerHTML = opts;
   }
 };
 

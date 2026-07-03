@@ -55,10 +55,15 @@ const Speak = {
     });
   },
 
-  /** 加载文章 */
-  async loadArticle(articleId) {
-    if (!articleId) return;
-    const article = await DB.get(DB.STORES.articles, articleId);
+  /** 加载文章（支持 ID 或文章对象） */
+  async loadArticle(input) {
+    if (!input) return;
+    let article;
+    if (typeof input === 'string') {
+      article = await DB.get(DB.STORES.articles, input);
+    } else {
+      article = input;
+    }
     if (!article) return;
 
     this._state.article = article;

@@ -40,16 +40,25 @@ const Listen = {
     });
   },
 
-  /** 加载文章 */
-  async loadArticle(articleId) {
-    if (!articleId) return;
-    const article = await DB.get(DB.STORES.articles, articleId);
-    if (!article) return;
+  /** 加载文章（支持传入 ID 或文章对象） */
+  async loadArticle(input) {
+    if (!input) return;
+    let article;
+    if (typeof input === 'string') {
+      article = await DB.get(DB.STORES.articles, input);
+    } else {
+      article = input; // 直接传入文章对象
+    }
+    if (!article || !article.sentences || !article.sentences.length) return;
 
     this.stop();
     this._state.article = article;
     this._state.sentenceIndex = 0;
     this._state.wordIndex = 0;
+
+    // 同步 Select 选择项
+    const sel = document.getElementById('listen-article-select');
+    if (sel) sel.value = article.id;
 
     const container = document.getElementById('listen-subtitle');
     container.innerHTML = article.sentences.map((s, i) => {
