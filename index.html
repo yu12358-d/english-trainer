@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="英语听说训练工具 - 听、说、读、词汇复习">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>英语听说训练</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- ====== 首页/总览面板 ====== -->
+  <div id="page-home" class="page active">
+    <header class="header">
+      <h1 class="header-title">🎧 英语听说训练</h1>
+      <div class="header-streak" id="streak-display">🔥 0 天</div>
+    </header>
+    <main class="content">
+      <!-- 提醒卡片 -->
+      <section class="reminder-card" id="reminder-card">
+        <div class="reminder-title">📌 今日待办</div>
+        <div id="reminder-tasks">
+          <div class="reminder-task">加载中...</div>
+        </div>
+      </section>
+      <!-- 快捷入口 -->
+      <section class="quick-actions">
+        <button class="qa-btn" data-tab="listen">👂 听</button>
+        <button class="qa-btn" data-tab="speak">🗣️ 说</button>
+        <button class="qa-btn" data-tab="read">👀 读</button>
+        <button class="qa-btn" data-tab="vocab">📝 词汇</button>
+      </section>
+      <!-- 今日文章 -->
+      <section class="section-title">
+        <h2>📖 今日文章</h2>
+        <button class="btn-refresh" id="btn-refresh">🔄 刷新</button>
+      </section>
+      <div id="article-list" class="article-list"></div>
+    </main>
+  </div>
+
+  <!-- ====== 听 Tab ====== -->
+  <div id="page-listen" class="page">
+    <header class="header">
+      <button class="btn-back" data-tab="home">←</button>
+      <h1 class="header-title">👂 听</h1>
+    </header>
+    <main class="content">
+      <div class="player-controls">
+        <select id="listen-speed" class="speed-select">
+          <option value="0.5">0.5×</option>
+          <option value="0.75">0.75×</option>
+          <option value="1" selected>1.0×</option>
+          <option value="1.25">1.25×</option>
+          <option value="1.5">1.5×</option>
+        </select>
+        <button id="listen-playpause" class="btn-icon">▶️</button>
+        <button id="listen-loop" class="btn-icon active">🔁 单句</button>
+      </div>
+      <div class="article-select-bar">
+        <select id="listen-article-select" class="article-select"></select>
+      </div>
+      <div id="listen-subtitle" class="listen-subtitle">
+        <p class="placeholder">选择一篇文章开始听</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- ====== 说 Tab ====== -->
+  <div id="page-speak" class="page">
+    <header class="header">
+      <button class="btn-back" data-tab="home">←</button>
+      <h1 class="header-title">🗣️ 说</h1>
+    </header>
+    <main class="content">
+      <div class="article-select-bar">
+        <select id="speak-article-select" class="article-select"></select>
+      </div>
+      <div id="speak-sentence-area" class="speak-sentence-area">
+        <p class="placeholder">选择句子后录音对比</p>
+      </div>
+      <div class="speak-controls">
+        <button id="speak-play-ori" class="btn-icon">🔊 听原声</button>
+        <button id="speak-record" class="btn-icon btn-record">🎤 录音</button>
+      </div>
+      <div id="speak-result" class="speak-result"></div>
+    </main>
+  </div>
+
+  <!-- ====== 读 Tab ====== -->
+  <div id="page-read" class="page">
+    <header class="header">
+      <button class="btn-back" data-tab="home">←</button>
+      <h1 class="header-title">👀 读</h1>
+    </header>
+    <main class="content">
+      <div class="reader-toolbar">
+        <select id="read-article-select" class="article-select"></select>
+        <div class="reader-font-size">
+          <button id="font-dec" class="btn-icon-sm">A-</button>
+          <button id="font-inc" class="btn-icon-sm">A+</button>
+        </div>
+      </div>
+      <div id="reader-content" class="reader-content">
+        <p class="placeholder">选择文章开始阅读</p>
+      </div>
+      <div class="reader-nav">
+        <button id="read-prev" class="btn-icon">◀ 上一句</button>
+        <span id="read-progress">0/0</span>
+        <button id="read-next" class="btn-icon">下一句 ▶</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ====== 词汇 Tab ====== -->
+  <div id="page-vocab" class="page">
+    <header class="header">
+      <button class="btn-back" data-tab="home">←</button>
+      <h1 class="header-title">📝 词汇复习</h1>
+    </header>
+    <main class="content">
+      <div id="vocab-review-area" class="vocab-review-area">
+        <div class="vocab-card" id="vocab-card">
+          <div class="vocab-word" id="vocab-word">加载词汇中...</div>
+          <div class="vocab-phonetic" id="vocab-phonetic"></div>
+          <div class="vocab-def" id="vocab-def"></div>
+          <div class="vocab-sample" id="vocab-sample"></div>
+          <div class="vocab-buttons">
+            <button id="vocab-forgot" class="btn-vocab btn-vocab-forgot">😅 忘了</button>
+            <button id="vocab-remember" class="btn-vocab btn-vocab-remember">✅ 记住了</button>
+          </div>
+        </div>
+        <div id="vocab-stats" class="vocab-stats"></div>
+        <div id="vocab-list" class="vocab-list"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ====== 底栏导航 ====== -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home">🏠</button>
+    <button class="nav-btn" data-tab="listen">👂</button>
+    <button class="nav-btn" data-tab="speak">🗣️</button>
+    <button class="nav-btn" data-tab="read">👀</button>
+    <button class="nav-btn" data-tab="vocab">📝</button>
+  </nav>
+
+  <script src="js/db.js"></script>
+  <script src="js/fetcher.js"></script>
+  <script src="js/vocab.js"></script>
+  <script src="js/reminder.js"></script>
+  <script src="js/listen.js"></script>
+  <script src="js/speak.js"></script>
+  <script src="js/reader.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
